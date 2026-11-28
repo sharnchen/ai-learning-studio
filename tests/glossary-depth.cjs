@@ -32,6 +32,10 @@ for(const [id,row]of Object.entries(api.formulae)){
 const report={date:'2026-11-29',scope:'All rendered glossary entries mechanically checked; targeted authored expansion of 32 imported lessons and 75 iPAS concepts. Structural checks do not constitute independent expert proof of every original claim.',total:terms.length,reviewedExpansions:api.reviewed.size,dedicatedExpansions:api.deep.size,ipasExpansions:c.IPASGlossary.details.size,formulaCards:Object.keys(api.formulae).length,retainedLiveWidgets:0,entries:[]};
 for(const t of terms){c.auditTerm=t;const html=vm.runInContext('keywordExample(auditTerm,termPractice[auditTerm.zh])',c);
  assert.match(html,/data-glossary-depth=/);
+ const figures=[...html.matchAll(/<figure\b[^>]*class="method-flowchart"[^>]*>[\s\S]*?<\/figure>/g)].map(m=>m[0]);
+ const flowKeys=figures.map(f=>(f.match(/data-method-flowchart="([^"]*)"/)?.[1]||'')+'::'+(f.match(/<ol>([\s\S]*?)<\/ol>/)?.[1]||''));
+ assert.equal(new Set(flowKeys).size,flowKeys.length,t.id+' repeated flowchart');
+ for(const m of html.matchAll(/data-method-flow-reference="([^"]+)"/g))assert.ok(html.includes('id="'+m[1]+'"'),t.id+' missing canonical flowchart');
  assert.doesNotMatch(html,/\bundefined\b|\[object Object\]|本詞的正式定義見頁首/);
  const codeBlocks=[...html.matchAll(/<pre[^>]*>\s*<code[^>]*class="[^"]*python[^"]*"[^>]*>([\s\S]*?)<\/code>\s*<\/pre>/g)].map(m=>m[1]);
  assert.equal(new Set(codeBlocks).size,codeBlocks.length,t.id+' duplicate Python block');assert.match(html,/本詞閱讀導覽/);assert.match(html,/閱讀起點與先備概念/);
@@ -70,3 +74,4 @@ assert.equal(2*10*1*(4+4)*2,320);
 assert.ok(terms.find(t=>t.id==='d8t6').definition.includes('完整常見單字'));
 assert.ok(!terms.find(t=>t.id==='d2t11').definition.includes('方向不變'));
 console.log('PASS 42 concept-specific editorial regressions and exact numeric examples');
+

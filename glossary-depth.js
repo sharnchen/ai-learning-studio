@@ -69,7 +69,7 @@
  function intro(t){const [why,names]=foundation[t.domainId]||foundation[0],rows=related(names,t);
   return section('閱讀起點與先備概念',p(why)+'<div class="glossary-related" aria-label="先備概念">'+buttons(rows)+'</div>');
  }
- function decorate(t,html){let index=0;const toc=[];
+ function decorate(t,html){html=uniqueMethodFlowcharts(html,'glossary-'+t.id);let index=0;const toc=[];
   html=html.replace(/<h2([^>]*)>([\s\S]*?)<\/h2>/g,(all,attrs,title)=>{const own=attrs.match(/\bid=["']([^"']+)["']/),id=own?own[1]:'glossary-depth-'+t.id+'-'+(++index);toc.push([id,title.replace(/<[^>]*>/g,'').replace(/&amp;/g,'&')]);return '<h2'+attrs+(own?'':' id="'+esc(id)+'"')+'>'+title+'</h2>';});
   return '<div class="glossary-depth" data-glossary-depth="'+esc(t.id)+'"><nav class="glossary-reading-map" aria-label="本詞閱讀導覽"><button type="button" data-depth-toggle aria-expanded="false" aria-controls="glossary-toc-'+esc(t.id)+'"><strong>'+esc(t.zh)+'・閱讀導覽</strong> · 展開段落目錄</button><ol hidden id="glossary-toc-'+esc(t.id)+'">'+toc.map(([id,title])=>'<li><a href="#'+esc(id)+'" data-glossary-section="'+esc(id)+'">'+esc(title)+'</a></li>').join('')+'</ol></nav>'+html+'</div>';
  }
@@ -77,4 +77,5 @@
  document.addEventListener('click',event=>{const toggle=event.target.closest('[data-depth-toggle]');if(toggle){const list=toggle.closest('nav').querySelector('ol');list.hidden=!list.hidden;toggle.setAttribute('aria-expanded',String(!list.hidden));return;}const link=event.target.closest('[data-glossary-section]');if(!link)return;const root=link.closest('#keyword-reader'),target=root?.querySelector('[id="'+link.dataset.glossarySection+'"]');if(!target)return;event.preventDefault();target.scrollIntoView({block:'start'});target.setAttribute('tabindex','-1');target.focus({preventScroll:true});});
  window.GlossaryDepth={deep,reviewed,formulae,foundation,formula,sourceFor};
 })();
+
 

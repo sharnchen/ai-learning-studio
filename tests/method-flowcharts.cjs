@@ -27,3 +27,16 @@ const handbook=fs.readFileSync('learning-handbook.js','utf8'),keyword=fs.readFil
 assert.ok(handbook.includes("methodFlowchart(p.steps,{id:e.id"));assert.ok(keyword.includes("flow(p.steps,e.id)"));assert.ok(keyword.includes("return methodFlowchart(steps"));
 assert.ok(!handbook.includes('<ol class="method-breakdown">'));
 console.log('PASS all algorithm diagrams, preserved steps, real branches/loops, safe labels and unique SVG references:',JSON.stringify(report));
+
+
+const compact=vm.runInContext(`uniqueMethodFlowcharts(methodFlowchart(['讀取查詢','計算分數'],{id:'search'})+methodFlowchart(['讀取查詢','計算分數'],{id:'search'})+methodFlowchart(['另一流程'],{id:'search'}),'test')`,c);
+assert.equal((compact.match(/class="method-flowchart"/g)||[]).length,2);
+assert.equal((compact.match(/data-method-flow-reference=/g)||[]).length,1);
+assert.ok(compact.includes('href="#test-flow-1"'));
+assert.ok(compact.includes('id="test-flow-1"'));
+const fresh=vm.runInContext(`uniqueMethodFlowcharts(methodFlowchart(['讀取查詢','計算分數'],{id:'search'}),'another-page')`,c);
+assert.ok(fresh.includes('<figure'),'deduplication scope resets on each page');
+console.log('PASS same-page duplicate placement, valid cross-reference, distinct-flow and page isolation');
+
+const equivalent=vm.runInContext(`uniqueMethodFlowcharts(methodFlowchart(['相同步驟'],{id:'first-source'})+methodFlowchart(['相同步驟'],{id:'second-source'}),'equivalent')`,c);
+assert.equal((equivalent.match(/class="method-flowchart"/g)||[]).length,1,'visually identical flow is deduplicated even when source IDs differ');
