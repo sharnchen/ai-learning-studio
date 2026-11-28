@@ -297,6 +297,57 @@
 <p>反向傳播計算損失對各個可訓練參數的梯度，最佳化器據此更新卷積核與全連接層。
 訓練完成後，新的圖片只需做前向運算，就能取得預測結果。</p>
 </section>
+
+<section aria-labelledby="cnn-other-designs">
+<h2 id="cnn-other-designs">其他 CNN 架構做法：為什麼改、如何取捨？</h2>
+<p>「卷積 → 池化 → 卷積 → 池化 → Flatten」是傳統分類設計之一，不是固定規定。卷積學習特徵，非線性激活增加表達能力，下採樣控制空間尺寸，分類頭將表示轉成類別分數。以下按不同需求比較替代做法；數值例各自明列條件，不能與上方 28×28 手寫數字模型混用。</p>
+<nav aria-label="其他架構段落"><a href="#cnn-stack">多層卷積</a> · <a href="#cnn-stride">步幅卷積</a> · <a href="#cnn-gap">全域平均池化</a> · <a href="#cnn-residual">殘差</a> · <a href="#cnn-depthwise">深度可分離卷積</a> · <a href="#cnn-dilation">膨脹卷積</a> · <a href="#cnn-dense">偵測與分割</a></nav>
+<article id="cnn-stack">
+<h3>1. 先連做多次卷積，再池化</h3>
+<p><strong>排列：</strong>卷積＋ReLU → 卷積＋ReLU → 池化。先在較高解析度下組合局部線索，再下採樣，減少過早丟失細節的機會。步幅均為 1、膨脹率均為 1 時，兩層 3×3 卷積的理論感受野為 5×5；適當填補可保持空間尺寸。</p>
+<p>假設輸入、中間及輸出通道都為 C，忽略偏置：一層 5×5 需 25C<sup>2</sup> 個權重；兩層 3×3 需 18C<sup>2</sup>。取 C＝32，分別為 25,600 與 18,432。中間還可加入非線性，因此兩者不是同一運算，也不能只以參數量推斷硬體速度。</p>
+</article>
+<article id="cnn-stride">
+<h3>2. 用有步幅的卷積取代池化</h3>
+<p><strong>排列：</strong>卷積＋ReLU → 步幅 2 的卷積＋ReLU。Max Pooling 取窗口最大值、Average Pooling 取平均，通常沒有可學權重；Strided Convolution 則以可學權重同時轉換特徵與下採樣。</p>
+<p>32×32 輸入、3×3 核、步幅 s＝2、每側填補 p＝1、膨脹率 1，輸出每邊為 ⌊(32＋2×1−3)/2⌋＋1＝16。濾波器數量另外決定輸出通道。這種做法適合希望訓練下採樣運算的架構，但仍可能丟失細節或產生混疊，不保證優於池化。</p>
+</article>
+<article id="cnn-gap">
+<h3>3. 全域平均池化取代大型 Flatten 分類器</h3>
+<p><strong>排列：</strong>卷積特徵 → Global Average Pooling → 分類層。Flatten 只重排元素，保留各位置；全域平均池化則將每個通道的所有空間位置平均成一個數值。</p>
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><msub><mi>g</mi><mi>c</mi></msub><mo>=</mo><mfrac><mn>1</mn><mrow><mi>H</mi><mi>W</mi></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>H</mi></munderover><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>W</mi></munderover><msub><mi>A</mi><mrow><mi>i</mi><mo>,</mo><mi>j</mi><mo>,</mo><mi>c</mi></mrow></msub></math>
+<p>A 是激活張量，H、W 是空間高寬，i、j 是位置索引，c 是通道索引，g 是各通道的摘要。8×8×32 特徵經 Flatten 得到 2048 維；經全域平均池化得到 32 維。接到十類線性層時，忽略偏置的權重數分別為 2048×10＝20,480 與 32×10＝320。</p>
+<p>適合整張圖分類與較小分類器，但平均會失去精確位置及排列。不是只要換成全域平均池化就必然提高準確率；位置敏感任務須保留其他空間表示。</p>
+</article>
+<article id="cnn-residual">
+<h3>4. 加入 Residual Connection（殘差連接）</h3>
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mi>y</mi><mo>=</mo><mi>x</mi><mo>+</mo><mi>F</mi><mo>(</mo><mi>x</mi><mo>)</mo></math>
+<p>x 是區塊輸入，F(x) 是卷積等轉換的結果，y 是輸出。保留直接路徑，讓另一條路徑學習修正輸入，通常有助深層網路的訊號與梯度傳遞；不保證完全消除梯度問題。</p>
+<p>若 x 與 F(x) 都為 32×32×64，可逐元素相加；尺寸不同時不能直接相加，捷徑可能需用適當步幅的 1×1 投影調整。殘差連接不是每次將原始圖片直接加回所有層。</p>
+</article>
+<article id="cnn-depthwise">
+<h3>5. 深度可分離卷積降低運算與參數需求</h3>
+<p><strong>拆解：</strong>Depthwise convolution 分別處理各輸入通道的空間特徵，再用 1×1 Pointwise convolution 混合通道。以下假設 depth multiplier＝1，忽略偏置。</p>
+<table><thead><tr><th>設計</th><th>權重數推導</th><th>結果</th></tr></thead><tbody><tr><td>標準卷積</td><td>3×3×32×64</td><td>18,432</td></tr><tr><td>Depthwise</td><td>3×3×32</td><td>288</td></tr><tr><td>Pointwise</td><td>1×1×32×64</td><td>2,048</td></tr><tr><td>深度可分離合計</td><td>288＋2,048</td><td>2,336</td></tr></tbody></table>
+<p>此例輸入通道 32、輸出通道 64。適合手機及資源受限場景，但表達能力、記憶體存取與硬體支援會影響實測表現；權重較少不保證每台裝置上都更快。</p>
+</article>
+<article id="cnn-dilation">
+<h3>6. 膨脹卷積擴大涵蓋範圍</h3>
+<p>Dilated Convolution 在核取樣位置間留間隔。單軸有效核尺寸為 k<sub>eff</sub>＝d(k−1)＋1，其中 k 是核大小，d 是膨脹率；此處 d 不是通道數。</p>
+<p>k＝3、d＝2 時，k<sub>eff</sub>＝2×(3−1)＋1＝5。二維 3×3 核涵蓋 5×5 範圍，但每對輸入／輸出通道仍只有九個權重，不是讀取全部 25 個位置。若還要維持空間尺寸，須配合適當填補。</p>
+<p>適合需要較大上下文而保留解析度的任務；可能有取樣間隙與格柵效應，不能把涵蓋範圍變大直接等同所有資訊都更完整。</p>
+</article>
+<article id="cnn-dense">
+<h3>7. 偵測與分割保留、融合或恢復空間資訊</h3>
+<p>分類回答「圖中是什麼」，偵測還需要位置，分割需要像素級標籤，因此不能只把所有位置平均後直接完成這些任務。</p>
+<table><thead><tr><th>任務</th><th>常見做法</th><th>目的</th></tr></thead><tbody><tr><td>物件偵測</td><td>多尺度特徵、特徵金字塔與偵測頭</td><td>結合類別與位置，處理不同大小物件</td></tr><tr><td>語意分割</td><td>編碼器下採樣、解碼器上採樣與特徵融合</td><td>產生高解析度像素預測</td></tr><tr><td>邊界或小物件</td><td>高解析度分支或早期特徵跳接</td><td>減少細節過早流失</td></tr></tbody></table>
+<p>U-Net 類設計將較早層的高解析度表示傳到後面階段，結合局部細節與較深層語意。上採樣只提高格點密度，不會自動找回已丟失的資訊；實際恢復能力來自可用特徵與訓練。</p>
+</article>
+<h3>如何選擇？</h3>
+<p>先定義任務及可量測的品質、延遲、記憶體目標，再比較候選架構。一次控制一項設計差異，使用獨立驗證資料與相同量測條件；參數少、圖較深或感受野較大，都不是品質更好的充分證據。</p>
+<p><a href="#shape-table">回看原始 CNN 尺寸與參數表</a></p>
+</section>
+
 </main>
 </body>
 </html>
