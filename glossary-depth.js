@@ -2,7 +2,8 @@
 (() => {
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const deep=new Map((window.GlossaryDeepLessons||[]).map(row=>[row.id,row]));
- const formulae=window.GlossaryFormulaLessons||{};
+ const formulae={...(window.GlossaryFormulaLessons||{}),...(window.GlossaryReviewFormulae||{})};
+ const reviewed=new Map((window.GlossaryReviewLessons||[]).map(row=>[row.id,row]));
  const prior=keywordExample;
  const foundation=[
   ['從任務與資料理解 AI，再分辨學習方式。',['人工智慧','機器學習','訓練集','測試集']],
@@ -36,6 +37,8 @@
   return section('公式、每個符號與使用條件',math+table(['符號','意義'],fields.split(';').map(x=>{const i=x.lastIndexOf('|');return [x.slice(0,i),x.slice(i+1)]}))+p(explain));
  }
  function sourceFor(row){
+  if(['d6t15','d6t16'].includes(row.id))return ['scikit-learn：交叉驗證與資料相依性','https://scikit-learn.org/stable/modules/cross_validation.html'];
+  if(['d4t24','d4t25','d4t27'].includes(row.id))return ['PyTorch：神經網路層與模式設定','https://docs.pytorch.org/docs/stable/nn.html'];
   if(row.id==='fluxgloss-21')return ['Rectified Flow 原始論文','https://arxiv.org/abs/2209.03003'];
   if(row.id==='fluxgloss-30')return ['Segment Anything 原始論文','https://arxiv.org/abs/2304.02643'];
   if(row.id==='fluxgloss-31')return ['HQ-SAM 原始論文','https://arxiv.org/abs/2306.01567'];
@@ -70,7 +73,8 @@
   html=html.replace(/<h2([^>]*)>([\s\S]*?)<\/h2>/g,(all,attrs,title)=>{const own=attrs.match(/\bid=["']([^"']+)["']/),id=own?own[1]:'glossary-depth-'+t.id+'-'+(++index);toc.push([id,title.replace(/<[^>]*>/g,'').replace(/&amp;/g,'&')]);return '<h2'+attrs+(own?'':' id="'+esc(id)+'"')+'>'+title+'</h2>';});
   return '<div class="glossary-depth" data-glossary-depth="'+esc(t.id)+'"><nav class="glossary-reading-map" aria-label="本詞閱讀導覽"><button type="button" data-depth-toggle aria-expanded="false" aria-controls="glossary-toc-'+esc(t.id)+'"><strong>'+esc(t.zh)+'・閱讀導覽</strong> · 展開段落目錄</button><ol hidden id="glossary-toc-'+esc(t.id)+'">'+toc.map(([id,title])=>'<li><a href="#'+esc(id)+'" data-glossary-section="'+esc(id)+'">'+esc(title)+'</a></li>').join('')+'</ol></nav>'+html+'</div>';
  }
- keywordExample=function(t,practice){const row=deep.get(t.id),local=window.IPASGlossary?.details.get(t.id);let html=row?deepLesson(t,row):local?ipasLesson(t,local):prior(t,practice);return decorate(t,intro(t)+html);};
+ keywordExample=function(t,practice){const row=reviewed.get(t.id)||deep.get(t.id),local=window.IPASGlossary?.details.get(t.id);let html=row?deepLesson(t,row):local?ipasLesson(t,local):prior(t,practice);return decorate(t,intro(t)+html);};
  document.addEventListener('click',event=>{const toggle=event.target.closest('[data-depth-toggle]');if(toggle){const list=toggle.closest('nav').querySelector('ol');list.hidden=!list.hidden;toggle.setAttribute('aria-expanded',String(!list.hidden));return;}const link=event.target.closest('[data-glossary-section]');if(!link)return;const root=link.closest('#keyword-reader'),target=root?.querySelector('[id="'+link.dataset.glossarySection+'"]');if(!target)return;event.preventDefault();target.scrollIntoView({block:'start'});target.setAttribute('tabindex','-1');target.focus({preventScroll:true});});
- window.GlossaryDepth={deep,formulae,foundation,formula,sourceFor};
+ window.GlossaryDepth={deep,reviewed,formulae,foundation,formula,sourceFor};
 })();
+

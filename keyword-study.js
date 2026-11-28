@@ -596,15 +596,15 @@ plt.show()
   let n=0,sections=[];
   const add=(title,html)=>sections.push(heading(++n,title,html));
   if(p){
-   add('問題背景與核心觀念（Motivation & Principle）',paragraph(p.why)+paragraph(p.principle)+(d?.example?'<h3>具體應用情境</h3>'+paragraph(d.example):'')+'<p class="muted">本詞的正式定義見頁首。下方共用機制算例只示範與本詞有關的部分。</p>');
-   add('運作流程（Data Flow）',flow(p.steps,e.id));
+   add('本詞定義、情境與判讀（Concept & Example）','<h3>'+esc(t.zh)+'是什麼？</h3>'+paragraph(t.definition)+(d?.example?'<h3>本詞的具體情境</h3>'+paragraph(d.example):'')+(d?.action?'<h3>如何核對這個概念</h3>'+paragraph(d.action):'')+(d?.expected?'<h3>應能說明的結果</h3>'+paragraph(d.expected):'')+'<details><summary>相關機制：'+esc(e.title)+'</summary>'+paragraph(p.why)+paragraph(p.principle)+'</details>');
+   add('相關方法的運作流程（Related Data Flow）',flow(p.steps,e.id));
    const inputs=labCaseDefaults(t,e);
    add('輸入、符號與變數（Inputs & Symbols）',labTable(['輸入名稱','符號','意義與用途','預設值'],methodInputRows(e,inputs))+'<p class="muted">預設值為示範起點，非通用最佳參數。</p>');
    const guide=keywordFormulaGuide(t);
    if(guide)add('公式用途與推導線索（Formula Guide）',guide.replace(/<details class="keyword-formulas">/,'<details class="keyword-formulas" open>'));
    const trace=keywordStudy.walkthrough(t);
    if(trace)add('本詞專屬逐步算例（Term-Specific Example）',flow(trace[0])+paragraph(trace[1]));
-   add('完整實例與計算過程（Worked Example）',methodWorkedExample(t,e,inputs));
+   add('延伸機制實驗與計算（Related Worked Example）',methodWorkedExample(t,e,inputs));
    add('互動學習（Interactive Learning）','<p>使用同一實驗引擎調整輸入，對照圖形、中間步驟與結果。一次只改變一項條件。</p>'+ (typeof methodPracticeComparison==='function'?methodPracticeComparison(t,e,inputs):'')+'<button type="button" class="primary" data-open-lab="'+esc(t.id)+'">開啟完整互動實驗 →</button>');
    add('應用、假設與限制（Applications & Limits）','<h3>適用情境</h3>'+paragraph(p.use)+'<h3>限制與假設</h3>'+paragraph(p.limit)+(d?.expected?'<h3>驗收依據</h3>'+paragraph(d.expected):''));
   }else{
@@ -730,3 +730,4 @@ plt.show()
  document.addEventListener('change',event=>{const el=event.target;if(!el.matches('[data-glossary-control]'))return;const host=el.closest('[data-glossary-live]'),session=active.get(host);if(!session)return;const key=el.dataset.glossaryControl,c=session.e.controls.find(c=>c.id===key);if(!c)return;session.v[key]=c.type==='checkbox'?el.checked:c.type==='number'?Number(el.value):el.value;session.v=sanitizeLabValues(session.e,session.v,labCaseDefaults(session.t,session.e));paint(host,session)});
  document.addEventListener('click',event=>{const b=event.target.closest('[data-glossary-reset]');if(b){const host=b.closest('[data-glossary-live]'),prior=active.get(host);if(prior?.traceId!=null&&typeof calculationViews!=='undefined')calculationViews.delete(prior.traceId);mount(host)}});
 }
+
