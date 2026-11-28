@@ -6,6 +6,7 @@ const report=JSON.parse(vm.runInContext(`JSON.stringify((()=>{
  let methods=0,branched=0,looped=0;const ids=new Set();
  for(const [id,p]of Object.entries(methodLessons)){
   const html=methodFlowchart(p.steps,{id,title:id});
+  if(html.includes('本次流程結束')||html.includes('>開始<'))throw Error(id+' redundant terminal');
   if(!html.includes('<svg')||!html.includes('role="img"'))throw Error(id+' missing accessible diagram');
   if(/undefined|NaN|Infinity/.test(html))throw Error(id+' invalid geometry');
   for(const step of p.steps)if(!html.includes(step.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))))throw Error(id+' lost step '+step);
@@ -14,6 +15,9 @@ const report=JSON.parse(vm.runInContext(`JSON.stringify((()=>{
   if(rule){if(!html.includes('method-flow-decision'))throw Error(id+' lacks diamond');if(!html.includes('>是</text>')||!html.includes('>否</text>'))throw Error(id+' missing branch labels');if(rule.loopAt!==undefined)looped++;else branched++;}
   methods++;
  }
+ const linear=methodFlowchart(['步驟甲','步驟乙','步驟丙']);
+ if((linear.match(/class="method-flow-process"/g)||[]).length!==3||linear.includes('method-flow-terminal'))throw Error('Linear flow must contain only actual steps');
+ const single=methodFlowchart(['唯一操作']);if((single.match(/class="method-flow-process"/g)||[]).length!==1)throw Error('Single step flow');
  const escaped=methodFlowchart(['<script>alert("x")</script>','測試 & 比較']);if(escaped.includes('<script>'))throw Error('Unsafe labels');
  if(methodFlowchart([])!=='')throw Error('Empty diagram');
  return {methods,branched,looped,uniqueSvgIds:ids.size};

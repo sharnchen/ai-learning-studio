@@ -43,7 +43,7 @@ function methodFlowchart(steps,options={}){
   const n={label,type,x,y,width,height,lines};nodes.push(n);return n;
  }
  function connect(a,b,label=''){if(a&&b)edges.push({a,b,label:label||a.exitLabel||''});}
- let n=node('開始','terminal');previous=n;y+=n.height+32;
+ let n;
  for(let i=0;i<items.length;i++){
   const isDecision=rule?.at===i;
   n=node(isDecision?rule.question:items[i],isDecision?'decision':'process');positions[i]=n;
@@ -61,7 +61,9 @@ function methodFlowchart(steps,options={}){
    edges.push({a:d,b:positions[rule.to],label:'是',loop:true});previous=d;y+=d.height+36;previous.exitLabel='否';
   }
  }
- const end=node('本次流程結束','terminal');connect(previous,end,previous?.exitLabel||'');y+=end.height+12;
+ // Keep meaningful loop exit labels without adding generic start/end nodes.
+ if(previous?.exitLabel){const exit={x:previous.x+previous.width/2,y:previous.y+previous.height+36,width:0,height:0};connect(previous,exit,previous.exitLabel);}
+ y=Math.max(...nodes.map(n=>n.y+n.height),...edges.map(e=>e.b.y+e.b.height))+12;
  const svgText=(n)=>'<text x="'+(n.x+n.width/2)+'" y="'+(n.y+n.height/2-(n.lines.length-1)*14+7)+'" text-anchor="middle" class="method-flow-label">'+n.lines.map((s,i)=>'<tspan x="'+(n.x+n.width/2)+'" dy="'+(i?28:0)+'">'+escape(s)+'</tspan>').join('')+'</text>';
  const drawnNodes=nodes.map(n=>{
   const cx=n.x+n.width/2,cy=n.y+n.height/2;
