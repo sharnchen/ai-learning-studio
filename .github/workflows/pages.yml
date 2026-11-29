@@ -50,7 +50,9 @@ jobs:
           node tests/learning-agent.cjs
           node tests/learning-agent-integration.cjs
       - name: Validate AI letter pronunciation
-        run: node tests/speech-ai.cjs
+        run: |
+          node tests/speech-ai.cjs
+          node tests/audio-transcript.cjs
       - name: Validate Python code runner
         run: |
           node --check python-runner.js
