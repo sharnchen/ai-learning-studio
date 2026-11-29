@@ -1,0 +1,18 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const root=path.resolve(__dirname,'..');let saved;
+const element={style:{},classList:{toggle(){}},close(){},addEventListener(){}};
+const c={document:{querySelector:()=>element,querySelectorAll:()=>[],addEventListener(){}},window:{AIStudioAuth:{ready:false},AccountLearning:{save:s=>saved=JSON.parse(JSON.stringify(s))},addEventListener(){}},location:{hash:'#home'},setTimeout:()=>0,console,Date};
+vm.createContext(c);
+for(const f of ['lessons.js','scope.js','practice-data.js','math-notation.js','math-formulas.js','calculation-trace.js','visual-guide.js','practice-ui.js','lab-engines.js','lab-ui.js','assessment-data.js','assessment-ui.js','app.js'])vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),c,{filename:f});
+const run=s=>vm.runInContext(s,c);c.makePlan=require('../learning-agent-core.js').plan;
+const id=run('assessmentBank.find(q=>keywordCatalog.some(t=>t.id===q.termId)).termId');c.selectedTerm=id;
+run("newAssessmentSession({termId:selectedTerm,title:'短練習',count:3,mode:'practice',minutes:0,seed:42,kind:'all',domains:[],difficulties:[]})");
+assert(run('assessmentStore().current.questionIds.length')<=3);assert(run('assessmentStore().current.questionIds.every(id=>assessmentQuestionMap.get(id).termId===selectedTerm)'));
+run('submitAssessment(assessmentStore().current)');assert(saved.assessment.history.length===1);
+assert(run('makePlan(state,keywordCatalog,assessmentBank).items.some(x=>x.termId===selectedTerm&&x.type==="repair")'));
+const before=run('JSON.stringify(state.assessment.stats)');run('submitAssessment(assessmentStore().current)');assert.equal(run('JSON.stringify(state.assessment.stats)'),before);
+c.saved=saved;run('window.loadLearningState(saved)');assert(run('makePlan(state,keywordCatalog,assessmentBank).items.length>0'));
+run('window.loadLearningState({})');assert.equal(run('makePlan(state,keywordCatalog,assessmentBank).items.length'),0);
+const index=fs.readFileSync(path.join(root,'index.html'),'utf8');assert(index.indexOf('learning-agent.js')<index.indexOf('src="app.js'));assert(fs.readFileSync(path.join(root,'app.js'),'utf8').includes('window.LearningAgent?.cancel()'));
+console.log('PASS: real question bank, focused paper, grading, repeat submission, save/reload and isolated empty account');

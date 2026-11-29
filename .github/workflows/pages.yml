@@ -44,6 +44,11 @@ jobs:
           node tests/database-admin-ui.cjs
           node scripts/test-public-auth.mjs
           node scripts/test-google-auth.mjs
+      - name: Validate personal learning Agent
+        run: |
+          node --check learning-agent.js
+          node tests/learning-agent.cjs
+          node tests/learning-agent-integration.cjs
       - name: Validate Python code runner
         run: |
           node --check python-runner.js
@@ -79,3 +84,4 @@ jobs:
         uses: actions/deploy-pages@v4
         with:
           artifact_name: ${{ needs.build.outputs.artifact_name }}
+

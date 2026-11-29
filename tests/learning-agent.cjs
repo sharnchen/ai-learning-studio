@@ -1,0 +1,25 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');const vm=require('node:vm');
+const {plan}=require('../learning-agent-core.js');
+const now=1800000000000,terms=[{id:'a',zh:'注意力'},{id:'b',zh:'卷積'},{id:'c',zh:'分類'}],questions=terms.map((t,i)=>({id:'q'+i,termId:t.id}));
+assert.deepEqual(plan({},terms,questions,now).items,[]);
+const s={done:[1],assessment:{stats:{q0:{right:1,wrong:2,lastCorrect:false},q1:{right:2,wrong:0,lastCorrect:true},q2:{right:1,wrong:0,lastCorrect:true},foreign:{wrong:99}},history:[{submitted:true,endedAt:now-3*86400000,questionIds:['q1']},{submitted:true,endedAt:now+86400000,questionIds:['q2']}]}};
+const p=plan(s,terms,questions,now);assert.deepEqual(p.items.map(x=>x.type),['repair','review','consolidate']);assert.equal(p.wrong,1);assert.equal(p.due,1);assert.equal(p.completed,1);
+s.assessment.stats.q0.lastCorrect=true;assert.equal(plan(s,terms,questions,now).wrong,0);
+assert.equal(plan({known:['a'],termLearning:{a:{quiz1:true,quiz2:true}}},terms,questions,now).items.length,0);
+assert.deepEqual(plan(JSON.parse(JSON.stringify(s)),terms,questions,now),plan(s,terms,questions,now));
+const handlers={},box={isConnected:true,textContent:''},button={disabled:false,closest:()=>({querySelector:()=>box})};
+let complete,body,practice;
+const auth={ready:true,accountId:'account-a',sessionVersion:1,request:async(path,options)=>{assert.equal(path,'/tutor');body=JSON.parse(options.body);return await new Promise(r=>complete=r)}};
+const context={window:{AIStudioAuth:auth,addEventListener(){}},document:{addEventListener:(name,f)=>handlers[name]=f},LearningAgentCore:{plan:()=>p},keywordCatalog:terms,assessmentBank:questions,state:{notes:{secret:'private note'}},AbortController,setTimeout,clearTimeout,Date,location:{hash:''},render(){},toast(){},newAssessmentSession:c=>practice=c,assessmentTab:''};
+vm.createContext(context);vm.runInContext(fs.readFileSync(require.resolve('../learning-agent.js'),'utf8'),context);
+const click=attrs=>handlers.click({target:{closest:()=>Object.assign(button,{dataset:{},hasAttribute:n=>n==='data-agent-ai'},attrs)}});
+(async()=>{
+  click();assert.equal(button.disabled,true);assert(!JSON.stringify(body).includes('private note'));assert(!JSON.stringify(body).includes('account-a'));
+  auth.accountId='account-b';auth.sessionVersion++;complete({ok:true,json:async()=>({answer:'舊帳號的回答'})});await new Promise(r=>setImmediate(r));assert(!box.textContent.includes('舊帳號'));
+  click();complete({ok:true,json:async()=>({answer:'<img src=x onerror=alert(1)>安全文字'})});await new Promise(r=>setImmediate(r));assert(box.textContent.includes('<img'));assert.equal(button.disabled,false);
+  click();complete({ok:false,status:429});await new Promise(r=>setImmediate(r));assert(box.textContent.includes('次數已達限制'));
+  click({hasAttribute:()=>false,dataset:{agentPractice:'a'}});assert.equal(practice.termId,'a');assert.equal(practice.count,3);assert.equal(context.location.hash,'assessment');
+  const old=practice;click({hasAttribute:()=>false,dataset:{agentPractice:'foreign'}});assert.equal(practice,old);
+  console.log('PASS: evidence ordering, cold start, review timing, account isolation, safe AI rendering, request errors, focused practice');
+})().catch(e=>{console.error(e);process.exitCode=1});
