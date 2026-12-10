@@ -49,6 +49,21 @@
   ].join('')+'</div>';
  }
  keywordExample=function(t,p){return ids.has(t.id)?lesson(t):prior(t,p);};
+
+ // Original V1.1 lesson, isolated in its own document to preserve interactive scripts and CSS.
+ const qkvId='d9t-qkv', qkvTerm={id:qkvId,zh:'QKV 計算（查詢、鍵、值）',en:'QKV, Query Key Value, Q K V, Self-Attention Calculation',definition:'以三組可學習的投影矩陣產生 Q、K、V，再計算注意力權重與上下文輸出。',lessonId:51,domainId:9,domain:keywordCatalog.find(t=>t.id==='d9t2').domain};
+ if(!keywordCatalog.some(t=>t.id===qkvId)){
+  keywordCatalog.push(qkvTerm);
+  curriculum.find(d=>d.id===9).terms.push(qkvTerm);
+  const l=lessons.find(l=>l.id===51);if(l&&!l.termIds.includes(qkvId))l.termIds.push(qkvId);
+  plainKeywordDefinitions[qkvId]='先用 Q 找 K，算出每個位置的權重，再加權組合 V。';
+ }
+ const qkvPrevious=keywordExample;
+ keywordExample=function(t,p){
+  const entry='<p><button type="button" data-learn-keyword="'+qkvId+'">QKV 完整計算與互動實驗（Bank / Money）</button></p>';
+  if(t.id===qkvId)return '<section class="keyword-section transformer-chapter"><h2>QKV 完整計算與互動實驗</h2><p>原始教材 V1.1：可調整輸入 X 與三組權重矩陣，逐步觀察 Q、K、V、Softmax、因果遮罩與輸出。</p><p><a href="QKV_Self_Attention_V1_1.html" target="_blank" rel="noopener noreferrer">在新分頁開啟完整教材</a></p><iframe title="QKV 與自注意力機制互動教材" src="QKV_Self_Attention_V1_1.html" loading="lazy" style="width:100%;height:80vh;min-height:480px;border:1px solid #d9e3ed;border-radius:8px"></iframe></section>';
+  return (['d9t0','d9t1','d9t2','d9t6','d9t7','d9t8'].includes(t.id)?entry:'')+qkvPrevious(t,p);
+ };
  window.SelfAttentionLesson={ids,lesson};
 })();
 
